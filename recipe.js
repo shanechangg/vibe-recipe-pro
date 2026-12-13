@@ -3,6 +3,7 @@
 
   const API_ENDPOINT = '/api/recipes';
   const PAGE_SIZE = 12;
+  const QUICK_MEAL_MAX_MINUTES = 30;
   const SAVED_STORAGE_KEY = 'smart_recipe_finder_saved_v1';
 
   const state = {
@@ -190,6 +191,19 @@
       .join('');
   }
 
+  function isQuickMeal(recipe) {
+    return (
+      typeof recipe.readyInMinutes === 'number' &&
+      recipe.readyInMinutes > 0 &&
+      recipe.readyInMinutes <= QUICK_MEAL_MAX_MINUTES
+    );
+  }
+
+  function renderQuickMealBadge(recipe) {
+    if (!isQuickMeal(recipe)) return '';
+    return '<span class="quick-meal-badge" title="Ready in 30 minutes or less">⚡ Quick Meal</span>';
+  }
+
   function buildRecipeTags(recipe) {
     const tags = [];
     if (recipe.vegetarian) tags.push('Vegetarian');
@@ -268,9 +282,12 @@
         .map((tag) => `<span class="diet-tag">${escapeHtml(tag)}</span>`)
         .join('');
 
+      const quickMealHtml = renderQuickMealBadge(recipe);
+
       card.innerHTML = `
         <div class="card-media">
           <img src="${escapeHtml(imageSrc)}" alt="${escapeHtml(recipe.title)}" loading="lazy">
+          ${quickMealHtml}
           <button
             type="button"
             class="card-save-btn ${isSaved ? 'is-saved' : ''}"
@@ -528,11 +545,13 @@
     }
 
     const tags = buildRecipeTags(recipe);
-    const tagsHtml = tags.length
-      ? `<div class="card-tags" style="margin-top: 0.65rem;">${tags
-          .map((tag) => `<span class="diet-tag">${escapeHtml(tag)}</span>`)
-          .join('')}</div>`
-      : '';
+    const quickBadge = renderQuickMealBadge(recipe);
+    const tagsHtml =
+      quickBadge || tags.length
+        ? `<div class="card-tags" style="margin-top: 0.65rem;">${quickBadge}${tags
+            .map((tag) => `<span class="diet-tag">${escapeHtml(tag)}</span>`)
+            .join('')}</div>`
+        : '';
 
     els.modalBody.innerHTML = `
       ${
